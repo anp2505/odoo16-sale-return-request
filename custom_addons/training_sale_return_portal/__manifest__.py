@@ -6,8 +6,13 @@
     'author': 'Team Dev Odoo',
     'license': 'LGPL-3',
     'depends': ['training_sale_return', 'portal'],
-    # Cần nạp: views/portal_templates.xml
-    'data': [],
+    # Thứ tự nạp: security -> csv -> views.
+    'data': [
+        'security/portal_security.xml',
+        'security/ir.model.access.csv',
+        'views/sale_return_request_views.xml',
+        'views/portal_templates.xml',
+    ],
     'installable': True,
     'auto_install': False,
 }

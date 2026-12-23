@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_sale_return_request_portal,sale.return.request portal,training_sale_return.model_sale_return_request,base.group_portal,1,0,0,0
+access_sale_return_request_line_portal,sale.return.request.line portal,training_sale_return.model_sale_return_request_line,base.group_portal,1,0,0,0

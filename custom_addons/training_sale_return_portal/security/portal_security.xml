@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Khách chỉ đọc yêu cầu của chính mình (và của công ty mình). Gửi/huỷ đi qua controller. -->
+    <record id="rule_return_request_portal" model="ir.rule">
+        <field name="name">Return request: portal customer</field>
+        <field name="model_id" ref="training_sale_return.model_sale_return_request"/>
+        <field name="domain_force">[('partner_id', 'child_of', [user.commercial_partner_id.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <record id="rule_return_request_line_portal" model="ir.rule">
+        <field name="name">Return request line: portal customer</field>
+        <field name="model_id" ref="training_sale_return.model_sale_return_request_line"/>
+        <field name="domain_force">[('request_id.partner_id', 'child_of', [user.commercial_partner_id.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <!-- CSKH chỉ thấy yêu cầu của mình (rule lõi). Yêu cầu do khách gửi có người tạo là khách,
+         nên cho CSKH đọc thêm (chỉ đọc: ghi vẫn theo rule lõi). -->
+    <record id="rule_return_request_portal_origin" model="ir.rule">
+        <field name="name">Return request: portal-originated (read)</field>
+        <field name="model_id" ref="training_sale_return.model_sale_return_request"/>
+        <field name="domain_force">[('origin', '=', 'portal')]</field>
+        <field name="groups" eval="[(4, ref('training_sale_return.group_return_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

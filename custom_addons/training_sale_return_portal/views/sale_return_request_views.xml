@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_return_request_form_portal" model="ir.ui.view">
+        <field name="name">sale.return.request.form.portal</field>
+        <field name="model">sale.return.request</field>
+        <field name="inherit_id" ref="training_sale_return.view_sale_return_request_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='holder']" position="after">
+                <field name="origin"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_return_request_tree_portal" model="ir.ui.view">
+        <field name="name">sale.return.request.tree.portal</field>
+        <field name="model">sale.return.request</field>
+        <field name="inherit_id" ref="training_sale_return.view_sale_return_request_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='holder']" position="after">
+                <field name="origin" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_return_request_search_portal" model="ir.ui.view">
+        <field name="name">sale.return.request.search.portal</field>
+        <field name="model">sale.return.request</field>
+        <field name="inherit_id" ref="training_sale_return.view_sale_return_request_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_requests']" position="after">
+                <filter string="From Portal" name="from_portal" domain="[('origin', '=', 'portal')]"/>
+            </xpath>
+            <xpath expr="//filter[@name='group_partner']" position="after">
+                <filter string="Source" name="group_origin" context="{'group_by': 'origin'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

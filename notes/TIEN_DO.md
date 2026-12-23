@@ -36,6 +36,13 @@
     - `refund_status` thêm giá trị `not_required` (PDF chỉ có none/draft/to_pay/done) cho đơn chưa xuất hoá đơn.
     - Test lõi `test_01` và `test_10` huỷ hoá đơn bán trước (`_cancel_invoice`) để không phụ thuộc `_refund` có cài hay không.
     - Hạn chế đã biết: hoá đơn giảm tạo tay từ đơn bán (không qua nút) không gắn về yêu cầu, nên Hoàn tất báo "tạo hoá đơn giảm trước" và nút Create Credit Note báo "không còn gì để giảm". Dữ liệu demo RR/2026/00091 (RINV/2026/00001) đang ở trạng thái này.
+- [x] Module training_sale_return_portal (cộng điểm): khách tự gửi yêu cầu trên portal, vẫn qua Return Manager duyệt. Test 10/10 xanh trên `train_sr` và `train_sr_clean`; lõi 44/44 và `_refund` 16/16 vẫn xanh khi portal đã cài. Chạy: `MODULE=training_sale_return_portal ./scripts/odoo.sh test train_sr`.
+  - Field `origin` (backend/portal) trên yêu cầu; `portal.mixin` cho `access_url` `/my/returns/<id>`.
+  - Trang: nút "Request a Return" trên đơn (`/my/orders/<id>`), form `/my/orders/<id>/return`, danh sách `/my/returns` (có số đếm ở `/my`), chi tiết (thấy lý do bị từ chối), khách huỷ khi còn `to_approve`.
+  - Quyền: portal chỉ có ACL đọc + record rule theo `partner_id child_of commercial_partner`; tạo/huỷ đi qua controller bằng `sudo()` nhưng `env.user` vẫn là khách, nên lõi vẫn coi khách là người tạo ("người tạo không tự duyệt", huỷ chỉ người tạo hoặc manager). Gửi xong tự Submit sang `to_approve`.
+  - Rule đọc thêm cho CSKH: thấy yêu cầu `origin = portal` (chỉ đọc), vì người tạo là khách nên rule "chỉ thấy của mình" của lõi sẽ giấu chúng khỏi CSKH.
+  - Số còn trả được lấy từ `qty_returnable` của dòng yêu cầu (`sale.order._get_portal_return_lines`), không lặp công thức.
+  - Hạn chế: yêu cầu bị từ chối rồi manager Edit Again thì khách không tự gửi lại được, phải tạo yêu cầu mới. Chưa tạo user portal demo trên `train_sr`.
 - [ ] Bước 4 (ngày 7): 4 kịch bản test xanh (with_user) + demo 4 user
   - [x] 4 kịch bản bắt buộc xanh, chạy bằng `with_user`: 1 `test_sale_return_refund.test_01`, 2 `test_sale_return_workflow.test_03`, 3 `test_05`, 4 `test_07`. Thêm test quyền (kho/kế toán không huỷ hay sửa lại yêu cầu của người khác), wizard từ chối, số tiền theo từng dòng bút toán, hoá đơn xuất thiếu, form kế toán.
   - [ ] Demo đi hết quy trình trên giao diện bằng 4 user (`cskh`, `ql`, `kho`, `kt` trên `train_sr`)
