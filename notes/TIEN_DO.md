@@ -1,0 +1,41 @@
+# Tiến độ B2 – Sale Return Approval (7 ngày)
+
+- [x] Bước 1 (ngày 1–2): hiểu nghiệp vụ → người kèm duyệt
+  - [x] buoc1_swimlane.bpmn
+  - [x] buoc1_but_toan.md (số liệu thật từ Journal Items, chế độ Anglo-Saxon bật)
+  - [x] buoc1_cau_hoi_BA.md (10 câu, BA đã duyệt đề xuất)
+  - [x] Bảng bút toán đã chỉnh theo tài khoản 15691/15692 (xem như BA đã duyệt)
+- [x] Bước 2 (ngày 3): thiết kế → buoc2_thiet_ke.md (xem như đã duyệt)
+- [x] Bước 3 (ngày 4–6): code, lõi trước, _refund sau; review giữa chừng ngày 5
+  - [x] Module lõi training_sale_return (DB test: `train_sr`, chạy `./scripts/odoo.sh test train_sr`)
+    - [x] Bước 1: model (reason, request, line), field `stock.picking.return_request_id` (copy=True), nhóm quyền, ACL, 3 rule, sequence, 3 lý do mẫu. Test 11/11 xanh.
+      - `qty_returnable` dùng `sudo()` khi tìm yêu cầu khác: CSKH bị rule "chỉ thấy của mình" nhưng vẫn phải trừ yêu cầu đang mở của người khác (chỉ đọc số).
+      - Dòng yêu cầu chỉ tạo/sửa/xoá được khi yêu cầu còn `draft` (chặn trong Python).
+    - [x] Bước 2: form/tree/kanban/search, 3 action (Sales, kho lọc sẵn To Receive, kế toán lọc sẵn To Refund), 4 menu, nút Return Request + smart button trên đơn bán, `return_request_id` trên phiếu kho. Test 17/17 xanh.
+      - Hai field mới trên `sale.order` có `groups` (nhóm trả hàng, kho, kế toán): nhân viên bán hàng ngoài nhóm vẫn mở đơn được, không bị AccessError.
+      - Kanban `records_draggable="0"`: kéo thẻ sẽ ghi thẳng `state`, bỏ qua kiểm tra.
+    - [x] Bước 3: Submit (activity cho người duyệt), Approve, Reject (wizard), Edit Again, Cancel theo bảng quyền buoc2. Test 29/29 xanh (có kịch bản bắt buộc 2, 3, 4).
+      - Chặn ghi thẳng `state`, `user_id`, `approver_id`, `date_approve`, `reject_reason` qua write/create (RPC). Chỉ đổi được qua `_workflow_write()` (private, RPC không gọi được; token trong context là object Python, RPC không giả được). `sudo()` vẫn qua.
+      - Người duyệt nhận activity: trưởng nhóm bán hàng của đơn nếu là Return Manager, không thì mọi Return Manager; không bao giờ là người tạo.
+      - `user_id` để `copy=False`: copy yêu cầu thì người copy thành người tạo.
+    - [x] Bước 4: Create Return Picking (wizard `stock.return.picking` của Odoo, đúng số đã duyệt), smart button Receipts, tự sang `received`, Mark as Done. Test 40/40 xanh trên `train_sr` và trên DB mới `train_sr_clean` (init có l10n_vn rồi cài module).
+      - `stock.picking._action_done` sau `super()`: chỉ sang `received` khi mọi phiếu nhập trả của yêu cầu đã done/cancel và có ít nhất một phiếu done; tạo activity cho nhóm kế toán.
+      - Đè thêm `stock.picking.action_cancel` (sau `super()`): kho huỷ phiếu backorder thì yêu cầu không kẹt ở `approved`.
+      - Đè `stock.return.picking._prepare_picking_default_values`: trả hàng ngược lại từ phiếu nhập trả không kéo theo `return_request_id` (vì field có `copy=True`).
+      - Kho và kế toán làm phần mình không cần `sudo()`.
+      - Test cần DB có hệ thống tài khoản (l10n_vn): DB chỉ cài module (`newdb`) thì không có sổ bán hàng để xuất hoá đơn trong setUp.
+    - [x] Dữ liệu demo trên `train_sr` (để test giao diện):
+      - Kế toán giống `train03`: Anglo-Saxon bật, TK 15691/15692, danh mục All / Saleable = Automated + Average, Valuation 1561, Input 15691, Output 15692, Expense 632.
+      - 6 user `cskh`, `cskh2`, `ql`, `ql2`, `kho`, `kt` (mật khẩu `1`, email `<login>@example.com`; thiếu email thì Submit lỗi khi Odoo gửi thông báo activity). User trong test đổi sang tiền tố `test_`.
+      - Quán A, Trà hộp (tồn 10), S00038 giao 5 + INV/2026/00001 550.000; RR/2026/00001 trả 2 hộp, đã chạy tới `received` (WH/RET/00043). Bút toán khớp `buoc1_but_toan.md` (nhập tồn, giao hàng, hoá đơn, bước 3).
+  - [x] Module training_sale_return_refund (chỉ phần bắt buộc, chưa làm cộng điểm). Test 16/16 xanh, lõi 44/44 khi `_refund` đã cài, cả trên `train_sr` và DB sạch `train_sr_clean`. Coverage 100% dòng của cả hai module (đo bằng `coverage` cài ở thư mục tạm, không cài vào env). Chạy: `MODULE=training_sale_return_refund ./scripts/odoo.sh test train_sr`.
+    - `action_create_credit_note`: gọi `_create_invoices(final=True)` với context `return_request_id`, gắn hoá đơn giảm về yêu cầu, đóng activity của kế toán. Số tiền tự theo `qty_delivered` nên hoàn theo số thực nhận.
+    - `_get_invoiceable_lines` lọc thêm `qty_to_invoice < 0` (PDF chỉ lọc theo dòng của yêu cầu): dòng đã trả nhưng chưa từng xuất hoá đơn có số dương, nếu không lọc thì `final=True` sinh hoá đơn bán thường.
+    - `action_done` kiểm trước `super()`: hoá đơn giảm phải `posted`, `paid`/`in_payment`, không còn bản nháp, đã chọn `refund_method`. `credit_note_required` = có hoá đơn bán đã vào sổ **và** có dòng `qty_to_invoice < 0`: đơn chưa xuất hoá đơn, hoặc hoá đơn xuất thiếu (xuất 3/5, trả 2) thì không có gì để giảm và bỏ qua kiểm hoá đơn giảm (câu 1). Định nghĩa ban đầu chỉ xét có hoá đơn, làm trường hợp xuất thiếu kẹt ở `received`; test_12 bắt lỗi này. Kiểm quyền chạy trước kiểm hoá đơn, nên core tách `_check_done_rights()`.
+    - Mọi field mới có `groups` (kho đọc được yêu cầu nhưng không đọc được `account.move`, thiếu `groups` thì form của kho báo AccessError). `refund_method` chỉ kế toán và Return Manager ghi được. `refund_method` là field lưu nên Odoo tính bằng sudo, kho validate phiếu vẫn kích được.
+    - `refund_status` thêm giá trị `not_required` (PDF chỉ có none/draft/to_pay/done) cho đơn chưa xuất hoá đơn.
+    - Test lõi `test_01` và `test_10` huỷ hoá đơn bán trước (`_cancel_invoice`) để không phụ thuộc `_refund` có cài hay không.
+    - Hạn chế đã biết: hoá đơn giảm tạo tay từ đơn bán (không qua nút) không gắn về yêu cầu, nên Hoàn tất báo "tạo hoá đơn giảm trước" và nút Create Credit Note báo "không còn gì để giảm". Dữ liệu demo RR/2026/00091 (RINV/2026/00001) đang ở trạng thái này.
+- [ ] Bước 4 (ngày 7): 4 kịch bản test xanh (with_user) + demo 4 user
+  - [x] 4 kịch bản bắt buộc xanh, chạy bằng `with_user`: 1 `test_sale_return_refund.test_01`, 2 `test_sale_return_workflow.test_03`, 3 `test_05`, 4 `test_07`. Thêm test quyền (kho/kế toán không huỷ hay sửa lại yêu cầu của người khác), wizard từ chối, số tiền theo từng dòng bút toán, hoá đơn xuất thiếu, form kế toán.
+  - [ ] Demo đi hết quy trình trên giao diện bằng 4 user (`cskh`, `ql`, `kho`, `kt` trên `train_sr`)

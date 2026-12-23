@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_sale_return_request_user,sale.return.request user,model_sale_return_request,group_return_user,1,1,1,0
+access_sale_return_request_manager,sale.return.request manager,model_sale_return_request,group_return_manager,1,1,1,1
+access_sale_return_request_stock,sale.return.request stock,model_sale_return_request,stock.group_stock_user,1,1,0,0
+access_sale_return_request_account,sale.return.request account,model_sale_return_request,account.group_account_invoice,1,1,0,0
+access_sale_return_request_line_user,sale.return.request.line user,model_sale_return_request_line,group_return_user,1,1,1,1
+access_sale_return_request_line_stock,sale.return.request.line stock,model_sale_return_request_line,stock.group_stock_user,1,0,0,0
+access_sale_return_request_line_account,sale.return.request.line account,model_sale_return_request_line,account.group_account_invoice,1,0,0,0
+access_sale_return_reason_all,sale.return.reason all,model_sale_return_reason,base.group_user,1,0,0,0
+access_sale_return_reason_manager,sale.return.reason manager,model_sale_return_reason,group_return_manager,1,1,1,1
+access_sale_return_request_reject_manager,sale.return.request.reject manager,model_sale_return_request_reject,group_return_manager,1,1,1,0

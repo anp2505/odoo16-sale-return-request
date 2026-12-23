@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_return_request_form" model="ir.ui.view">
+        <field name="name">sale.return.request.form</field>
+        <field name="model">sale.return.request</field>
+        <field name="arch" type="xml">
+            <form string="Return Request">
+                <header>
+                    <!-- attrs/groups chỉ để vẽ nút cho gọn; kiểm thật nằm trong Python -->
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary"
+                            groups="training_sale_return.group_return_user"
+                            attrs="{'invisible': [('state', '!=', 'draft')]}"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            groups="training_sale_return.group_return_manager"
+                            attrs="{'invisible': [('state', '!=', 'to_approve')]}"/>
+                    <button name="action_open_reject_wizard" type="object" string="Reject"
+                            groups="training_sale_return.group_return_manager"
+                            attrs="{'invisible': [('state', '!=', 'to_approve')]}"/>
+                    <button name="action_reset_draft" type="object" string="Edit Again"
+                            groups="training_sale_return.group_return_user"
+                            attrs="{'invisible': [('state', '!=', 'rejected')]}"/>
+                    <button name="action_create_return" type="object" string="Create Return Picking"
+                            class="btn-primary" groups="stock.group_stock_user"
+                            attrs="{'invisible': ['|', ('state', '!=', 'approved'), ('picking_count', '!=', 0)]}"/>
+                    <button name="action_done" type="object" string="Mark as Done" class="btn-primary"
+                            groups="training_sale_return.group_return_manager,account.group_account_invoice"
+                            attrs="{'invisible': [('state', '!=', 'received')]}"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            groups="training_sale_return.group_return_user"
+                            confirm="Cancel this return request?"
+                            attrs="{'invisible': [('state', 'not in', ('draft', 'to_approve', 'approved', 'rejected'))]}"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,to_approve,approved,received,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pickings" type="object" class="oe_stat_button"
+                                icon="fa-truck" attrs="{'invisible': [('picking_count', '=', 0)]}">
+                            <field name="picking_count" widget="statinfo" string="Receipts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Rejected" bg_color="bg-danger"
+                            attrs="{'invisible': [('state', '!=', 'rejected')]}"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="bg-secondary"
+                            attrs="{'invisible': [('state', '!=', 'cancel')]}"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group name="order_info">
+                            <field name="sale_order_id"
+                                   attrs="{'readonly': ['|', ('state', '!=', 'draft'), ('line_ids', '!=', [])]}"
+                                   options="{'no_create': True}" force_save="1"/>
+                            <field name="partner_id"/>
+                            <field name="reason_id" options="{'no_create': True}"
+                                   attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="amount_total"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                        <group name="workflow_info">
+                            <field name="holder"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="date_request"/>
+                            <field name="approver_id" widget="many2one_avatar_user"
+                                   attrs="{'invisible': [('approver_id', '=', False)]}"/>
+                            <field name="date_approve"
+                                   attrs="{'invisible': [('date_approve', '=', False)]}"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-danger" role="alert"
+                         attrs="{'invisible': [('reject_reason', '=', False)]}">
+                        <strong>Rejection Reason: </strong><field name="reject_reason" class="d-inline"/>
+                    </div>
+                    <notebook>
+                        <page string="Lines" name="lines">
+                            <field name="line_ids" attrs="{'readonly': [('state', '!=', 'draft')]}">
+                                <tree editable="bottom">
+                                    <field name="sale_line_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="product_id"/>
+                                    <field name="qty_delivered"/>
+                                    <field name="qty_returnable"/>
+                                    <field name="qty_request"/>
+                                    <field name="qty_received" optional="show"/>
+                                    <field name="qty_diff" optional="hide"/>
+                                    <field name="product_uom_id" groups="uom.group_uom"/>
+                                    <field name="price_unit"/>
+                                    <field name="discount" optional="hide"/>
+                                    <field name="price_subtotal" sum="Total"/>
+                                    <field name="currency_id" invisible="1"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="What did the customer report? Condition of the goods..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sale_return_request_tree" model="ir.ui.view">
+        <field name="name">sale.return.request.tree</field>
+        <field name="model">sale.return.request</field>
+        <field name="arch" type="xml">
+            <tree string="Return Requests" sample="1">
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="date_request"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="holder"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('draft', 'to_approve')"
+                       decoration-warning="state in ('approved', 'received')"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'rejected'"
+                       decoration-muted="state == 'cancel'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- records_draggable="0": kéo thẻ sang cột khác sẽ ghi thẳng state, bỏ qua mọi kiểm tra -->
+    <record id="view_sale_return_request_kanban" model="ir.ui.view">
+        <field name="name">sale.return.request.kanban</field>
+        <field name="model">sale.return.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column" sample="1"
+                    quick_create="0" group_create="0" group_delete="0" group_edit="0"
+                    records_draggable="0">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="amount_total"/>
+                <field name="currency_id"/>
+                <field name="user_id"/>
+                <field name="holder"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_record_top mb-1">
+                                <strong class="o_kanban_record_title"><field name="name"/></strong>
+                            </div>
+                            <div><field name="partner_id"/></div>
+                            <div class="text-muted"><field name="holder"/></div>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <field name="amount_total" widget="monetary"/>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_sale_return_request_search" model="ir.ui.view">
+        <field name="name">sale.return.request.search</field>
+        <field name="model">sale.return.request</field>
+        <field name="arch" type="xml">
+            <search string="Return Requests">
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="reason_id"/>
+                <filter string="My Requests" name="my_requests" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="To Approve" name="to_approve" domain="[('state', '=', 'to_approve')]"/>
+                <filter string="To Receive" name="to_receive" domain="[('state', '=', 'approved')]"/>
+                <filter string="To Refund" name="to_refund" domain="[('state', '=', 'received')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Waiting On" name="group_holder" context="{'group_by': 'holder'}"/>
+                    <filter string="Customer" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_return_request" model="ir.actions.act_window">
+        <field name="name">Return Requests</field>
+        <field name="res_model">sale.return.request</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="search_view_id" ref="view_sale_return_request_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No return request yet</p>
+            <p>Open a confirmed sales order and click "Return Request".</p>
+        </field>
+    </record>
+
+    <!-- Kho và kế toán vào từ menu của mình, mở sẵn bộ lọc việc đang chờ họ -->
+    <record id="action_sale_return_request_stock" model="ir.actions.act_window">
+        <field name="name">Return Requests</field>
+        <field name="res_model">sale.return.request</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="search_view_id" ref="view_sale_return_request_search"/>
+        <field name="context">{'search_default_to_receive': 1, 'create': False}</field>
+    </record>
+
+    <record id="action_sale_return_request_account" model="ir.actions.act_window">
+        <field name="name">Return Requests</field>
+        <field name="res_model">sale.return.request</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="search_view_id" ref="view_sale_return_request_search"/>
+        <field name="context">{'search_default_to_refund': 1, 'create': False}</field>
+    </record>
+</odoo>

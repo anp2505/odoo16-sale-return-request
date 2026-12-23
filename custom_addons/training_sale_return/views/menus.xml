@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sales > Orders > Return Requests (CSKH, quản lý) -->
+    <menuitem id="menu_sale_return_request"
+              name="Return Requests"
+              parent="sale.sale_order_menu"
+              action="action_sale_return_request"
+              groups="group_return_user"
+              sequence="30"/>
+
+    <!-- Inventory > Operations > Return Requests: kho không vào được menu Sales -->
+    <menuitem id="menu_stock_return_request"
+              name="Return Requests"
+              parent="stock.menu_stock_warehouse_mgmt"
+              action="action_sale_return_request_stock"
+              groups="stock.group_stock_user"
+              sequence="30"/>
+
+    <!-- Invoicing > Customers > Return Requests (kế toán) -->
+    <menuitem id="menu_account_return_request"
+              name="Return Requests"
+              parent="account.menu_finance_receivables"
+              action="action_sale_return_request_account"
+              groups="account.group_account_invoice"
+              sequence="30"/>
+
+    <!-- Sales > Configuration > Return Reasons -->
+    <menuitem id="menu_sale_return_reason"
+              name="Return Reasons"
+              parent="sale.menu_sale_config"
+              action="action_sale_return_reason"
+              groups="group_return_manager"
+              sequence="30"/>
+</odoo>
